@@ -8,6 +8,7 @@ import { h } from './ui/dom.js';
 import { dashboardView } from './views/dashboard.js';
 import { potsView } from './views/pots.js';
 import { merchantsView } from './views/merchants.js';
+import { dataView } from './views/data.js';
 import { potDetailView } from './views/potDetail.js';
 import { dock } from './views/dock.js';
 import { closingView } from './views/closing.js';
@@ -20,6 +21,7 @@ function viewFor(route) {
   switch (route.name) {
     case 'toepfe': return potsView();
     case 'haendler': return merchantsView();
+    case 'daten': return dataView();
     case 'abschluss': return closingView(route.params[0]);
     case 'archiv': return route.params[0] ? archiveMonthView(route.params[0], route.params[1]) : archiveView();
     case 'jahr': return yearView(route.params[0]);

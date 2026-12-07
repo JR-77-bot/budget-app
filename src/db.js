@@ -103,3 +103,23 @@ export async function requestPersistentStorage() {
   }
   return false;
 }
+
+/** Ersetzt ALLE Daten durch die eines Backups – in einem Schritt (alles oder nichts). */
+export async function replaceAll(data) {
+  const d = await db();
+  const tx = d.transaction(STORES, 'readwrite');
+  for (const s of STORES) {
+    const store = tx.objectStore(s);
+    store.clear();
+    for (const item of data[s]) store.put(item);
+  }
+  await tx.done;
+}
+
+export async function isPersisted() {
+  try {
+    return !!(await navigator.storage?.persisted?.());
+  } catch {
+    return false;
+  }
+}

@@ -111,7 +111,7 @@ function backupHint() {
     h('div', null,
       h('div', { class: 'notice-title' }, 'Jetzt Backup erstellen?'),
       h('div', { class: 'muted small' }, 'Sichere deine Daten, z. B. in iCloud Drive.')),
-    h('button', { class: 'btn btn-ghost btn-small', onclick: () => toast('Das Backup kommt in Etappe 5.') }, 'Backup'));
+    h('button', { class: 'btn btn-ghost btn-small', onclick: () => go('daten') }, 'Backup'));
 }
 
 // ---------- Jahresübersicht ----------

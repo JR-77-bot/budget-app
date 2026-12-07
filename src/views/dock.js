@@ -5,7 +5,7 @@ import { UI } from '../ui/icons.js';
 import { go } from '../router.js';
 
 export function dock(route) {
-  const manage = route.name === 'toepfe' || route.name === 'haendler';
+  const manage = ['toepfe', 'haendler', 'daten'].includes(route.name);
   const archive = route.name === 'archiv' || route.name === 'jahr';
   // Im Topf-Detail wird der Topf gleich vorausgewählt
   const addExpense = () => openCapture(route.name === 'topf' && !route.params[1] ? { potId: route.params[0] } : {});

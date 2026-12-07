@@ -10,7 +10,7 @@ import { back, switchTo } from '../router.js';
 
 /** Umschalter oben auf den Verwaltungsseiten. */
 export function manageTabs(active) {
-  const tabs = [['toepfe', 'Töpfe'], ['haendler', 'Händler']];
+  const tabs = [['toepfe', 'Töpfe'], ['haendler', 'Händler'], ['daten', 'Daten']];
   return h('div', { class: 'segmented manage-tabs', role: 'tablist' },
     tabs.map(([key, label]) => h('button', {
       class: `seg${key === active ? ' selected' : ''}`, role: 'tab', 'aria-selected': String(key === active),
