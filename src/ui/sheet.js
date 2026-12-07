@@ -4,6 +4,18 @@ import { UI } from './icons.js';
 
 const stack = [];
 
+// Die iPhone-Tastatur verkleinert nur den sichtbaren Bereich. Wir merken uns ihre Höhe,
+// damit das Fenster von unten darüber bleibt.
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const update = () => {
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--kb', `${Math.round(kb)}px`);
+  };
+  vv.addEventListener('resize', update);
+  vv.addEventListener('scroll', update);
+}
+
 export function openSheet({ title, badge, body, actions, onClose, wide = false }) {
   const panel = h('div', { class: `sheet${wide ? ' sheet-wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title || '' },
     h('div', { class: 'sheet-grip' }),

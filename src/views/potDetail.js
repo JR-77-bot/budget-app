@@ -6,6 +6,7 @@ import { formatCents } from '../logic/money.js';
 import { formatDate, monthLabel, monthOfDate } from '../logic/months.js';
 import { state, potById, merchantById } from '../store.js';
 import { openPotForm } from './potForm.js';
+import { openExpenseForm } from './expenseForm.js';
 import { back } from '../router.js';
 
 export function potDetailView(potId, month = state.current) {
@@ -39,7 +40,7 @@ export function potDetailView(potId, month = state.current) {
         stat('Ausgegeben', net, { strong: true }))),
     h('h2', { class: 'section-title' }, 'Ausgaben'),
     expenses.length
-      ? h('section', { class: 'card expense-list' }, expenses.map(expenseRow))
+      ? h('section', { class: 'card expense-list' }, expenses.map((e) => expenseRow(e, { onClick: (x) => openExpenseForm(x) })))
       : emptyState('In diesem Monat noch keine Ausgaben.'));
 }
 
