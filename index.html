@@ -15,6 +15,34 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <script>
+      // Notfall-Hilfe: Startet die App nicht (schwarzer Bildschirm), erscheint nach ein paar
+      // Sekunden ein Hinweis mit „App reparieren“. Das löscht nur die gespeicherten
+      // Programmdateien, nicht deine Daten.
+      (function () {
+        var errors = [];
+        window.addEventListener('error', function (e) { errors.push((e.message || 'Fehler') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+        window.addEventListener('unhandledrejection', function (e) { errors.push(String((e.reason && e.reason.message) || e.reason)); });
+        function rescue() {
+          var app = document.getElementById('app');
+          if (!app || app.childElementCount || window.__booted) return;
+          app.innerHTML = '<div style="padding:calc(env(safe-area-inset-top) + 48px) 24px 24px;color:#fff;font:16px/1.45 -apple-system,sans-serif">'
+            + '<h1 style="font-size:26px;margin:0 0 12px">Die App startet nicht richtig.</h1>'
+            + '<p style="color:#a1a1a1;margin:0 0 24px">Deine Daten sind sicher. Tippe auf „App reparieren“. Die App lädt dann ihre Programmdateien neu.</p>'
+            + '<button id="fix" style="width:100%;padding:16px;border-radius:999px;border:0;background:#fff;color:#000;font:600 17px -apple-system,sans-serif">App reparieren</button>'
+            + '<p id="err" style="color:#6b6b6b;font-size:12px;margin-top:24px;word-break:break-word"></p></div>';
+          document.getElementById('err').textContent = errors.length ? 'Technischer Hinweis: ' + errors.join(' | ') : '';
+          document.getElementById('fix').onclick = function () {
+            this.textContent = 'Einen Moment …';
+            var jobs = [];
+            if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+            if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+            Promise.all(jobs).catch(function () {}).then(function () { location.replace(location.pathname + '?neu=' + Date.now()); });
+          };
+        }
+        setTimeout(rescue, 6000);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

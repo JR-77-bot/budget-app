@@ -35,6 +35,7 @@ function render({ newPage = false } = {}) {
   const route = currentRoute();
   const scroll = window.scrollY;
   root.replaceChildren(viewFor(route), dock(route));
+  window.__booted = true;
   window.scrollTo(0, newPage ? 0 : scroll);
 }
 

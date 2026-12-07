@@ -5,7 +5,10 @@ const PRECACHE = __PRECACHE__;
 const CACHE = `budget-${VERSION}`;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
+  // Dateien frisch vom Server holen (nicht aus dem Browser-Zwischenspeicher), sonst
+  // kann eine alte Startseite auf Dateien zeigen, die es nicht mehr gibt → schwarzer Bildschirm.
+  // Neue Version sofort übernehmen: Ein Update hängt so nie in der Warteschleife.
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('message', (event) => {
