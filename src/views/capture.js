@@ -70,18 +70,31 @@ export function openCapture(preset = {}) {
     : null;
   const micLabel = micBtn ? h('div', { class: 'mic-label' }, 'Tippen und sprechen') : null;
 
+  // Die Spracherkennung in iPhone-Homescreen-Apps ist unzuverlässig: Manchmal startet sie,
+  // hört aber nichts, oder sie meldet sich gar nicht. Deshalb gibt es Zeitgrenzen, und
+  // nach zwei Fehlversuchen schaltet die App für diese Sitzung auf das Tastatur-Diktat um.
+  let timers = [];
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
   function startListening() {
+    let rec;
     try {
-      recognition = new Recognition();
-      recognition.lang = 'de-DE';
-      recognition.interimResults = true;
-      recognition.continuous = false;
-      recognition.maxAlternatives = 1;
+      rec = new Recognition();
+      rec.lang = 'de-DE';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
     } catch {
       return giveUpSpeech();
     }
+    recognition = rec;
     let finalText = '';
-    recognition.onresult = (e) => {
+    let alive = false; // hat die Erkennung überhaupt reagiert?
+    const markAlive = () => { alive = true; };
+    rec.onstart = markAlive;
+    rec.onaudiostart = markAlive;
+    rec.onresult = (e) => {
+      alive = true;
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const t = e.results[i][0].transcript;
@@ -91,30 +104,64 @@ export function openCapture(preset = {}) {
       input.value = (finalText + interim).trim();
       preview();
     };
-    recognition.onerror = (e) => {
-      if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error)) giveUpSpeech();
-      else if (e.error === 'no-speech') status.textContent = 'Nichts gehört. Tippe nochmal aufs Mikrofon.';
+    let hardError = false;
+    rec.onerror = (e) => {
+      if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error)) hardError = true;
+      else if (e.error === 'no-speech') status.textContent = 'Nichts gehört. Tippe nochmal aufs Mikrofon oder nutze das Feld.';
+      else if (e.error === 'network') status.textContent = 'Die Spracherkennung braucht Internet. Nutze das Mikrofon der Tastatur.';
     };
-    recognition.onend = () => {
-      const heard = (finalText || input.value).trim();
-      setListening(false);
+    rec.onend = () => {
+      if (recognition !== rec) return;
+      clearTimers();
       recognition = null;
-      if (heard) submit(heard);
+      setListening(false);
+      if (hardError) return giveUpSpeech();
+      const heard = (finalText || input.value).trim();
+      if (!heard) { failed(); return; }
+      failures = 0;
+      const r = parseUtterance(heard, activeMerchants());
+      if (r.amountCents != null) submit(heard);
+      else {
+        input.value = heard;
+        preview();
+        status.textContent = 'Betrag fehlt. Ergänze ihn im Feld oder sprich nochmal.';
+      }
     };
     try {
-      recognition.start();
-      setListening(true);
-      status.textContent = '';
+      rec.start();
     } catch {
-      giveUpSpeech();
+      recognition = null;
+      return giveUpSpeech();
     }
+    setListening(true);
+    status.textContent = '';
+    // Reagiert nicht innerhalb von 4 Sekunden → abbrechen
+    timers.push(setTimeout(() => {
+      if (recognition === rec && !alive) {
+        stopListening();
+        if (!failed()) status.textContent = 'Die Spracherkennung reagiert nicht. Tippe nochmal oder nutze das Feld.';
+      }
+    }, 4000));
+    // Spätestens nach 12 Sekunden beenden
+    timers.push(setTimeout(() => { if (recognition === rec) try { rec.stop(); } catch { /* schon beendet */ } }, 12000));
+  }
+
+  let failures = 0;
+  /** Zählt einen Fehlversuch. Beim zweiten wird auf das Tastatur-Diktat umgeschaltet. */
+  function failed() {
+    failures += 1;
+    if (failures >= 2) { giveUpSpeech(); return true; }
+    status.textContent = 'Nichts gehört. Tippe nochmal aufs Mikrofon oder nutze das Feld.';
+    return false;
   }
 
   function stopListening() {
-    if (recognition) {
-      recognition.onend = null;
-      try { recognition.stop(); } catch { /* schon beendet */ }
-      recognition = null;
+    clearTimers();
+    const rec = recognition;
+    recognition = null;
+    if (rec) {
+      rec.onend = null;
+      try { rec.abort(); } catch { /* schon beendet */ }
     }
     setListening(false);
   }
@@ -128,10 +175,11 @@ export function openCapture(preset = {}) {
   // Ohne Spracherkennung still auf das Diktat-Feld zurückfallen
   function giveUpSpeech() {
     sessionStorage.setItem('speechUnavailable', '1');
+    clearTimers();
     recognition = null;
     micBtn?.remove();
     micLabel?.remove();
-    status.textContent = 'Tippe ins Feld und nutze das Mikrofon der Tastatur.';
+    status.textContent = 'Die Spracherkennung klappt hier nicht. Tippe ins Feld und nutze das Mikrofon der Tastatur (unten links bzw. rechts).';
   }
 
   // ---------- Händler-Kacheln ----------
@@ -161,6 +209,8 @@ export function openCapture(preset = {}) {
       h('button', { class: 'btn btn-ghost btn-block', onclick: () => pick(null) }, svg(UI.plus), 'Ohne Händler erfassen')),
     onClose: () => stopListening(),
   });
+  // Ohne Mikrofon-Knopf gleich ins Feld, damit die Tastatur mit Diktat-Taste kommt
+  if (!micBtn) input.focus();
   return sheet;
 }
 

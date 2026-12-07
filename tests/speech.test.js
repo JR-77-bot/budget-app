@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseUtterance, germanNumber } from '../src/logic/speech.js';
+import { parseUtterance, germanNumber, suggestMerchants } from '../src/logic/speech.js';
 
 const merchants = [
   { id: 'lidl', name: 'Lidl', aliases: ['Liddl'] },
@@ -71,6 +71,13 @@ describe('weitere Sprechweisen', () => {
     ['Aponeo einhundertzwanzig Euro', 'aponeo', 12000],
     ['Liddel 5', 'lidl', 500],
     ['ich habe bei Lidl 23,50 ausgegeben', 'lidl', 2350],
+    // Verhörer der Spracherkennung
+    ['Anti 12,99', 'aldi', 1299],
+    ['Alti 12,99', 'aldi', 1299],
+    ['Edeker 5', 'edeka', 500],
+    ['Ettecka 5', 'edeka', 500],
+    ['Liedl 5', 'lidl', 500],
+    ['Med Pecks 9,90', 'medpex', 990],
   ])('„%s“', (text, merchant, cents) => {
     const r = p(text);
     expect(r.merchant?.id).toBe(merchant);
@@ -118,5 +125,23 @@ describe('Sonderfälle', () => {
   it('ähnliche, aber andere Namen werden nicht verwechselt', () => {
     expect(p('Adidas 30').merchant).toBeNull();
     expect(p('Rewe 30').merchant).toBeNull();
+    expect(p('Rossmann 30').merchant).toBeNull();
+    expect(p('Penny 30').merchant).toBeNull();
+    expect(p('Netto 30').merchant).toBeNull();
+    expect(p('dm 30').merchant).toBeNull();
+  });
+
+  it('Teil eines Namens trifft den Händler', () => {
+    expect(p('Apotheke 30').merchant.id).toBe('shop');
+  });
+
+  it('Vorschläge für unbekannte Namen', () => {
+    expect(suggestMerchants('Aldo', merchants)[0].id).toBe('aldi');
+    expect(suggestMerchants('Rossmann', merchants)).toEqual([]);
+  });
+
+  it('gelernte Sprech-Variante wird erkannt', () => {
+    const learned = merchants.map((m) => (m.id === 'adima' ? { ...m, aliases: ['Adina'] } : m));
+    expect(parseUtterance('Adina 7', learned).merchant.id).toBe('adima');
   });
 });

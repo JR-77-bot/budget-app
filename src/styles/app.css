@@ -300,6 +300,7 @@ button:disabled { opacity: .35; cursor: default; }
 .seg.selected { background: #1d1d1d; color: var(--text); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips-label { align-self: center; font-size: 13px; color: var(--text-2); }
 .chip {
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 42px; padding: 0 16px; border-radius: 999px;

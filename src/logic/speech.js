@@ -154,10 +154,58 @@ function levenshtein(a, b) {
   return prev[b.length];
 }
 
+/**
+ * Klang-Schreibweise: Laute, die die Spracherkennung leicht verwechselt, werden gleich geschrieben
+ * (d/t, b/p, g/k, f/v/w, s/z/c, m/n, doppelte Buchstaben). So wird „Anti“ zu „anti“ und „Aldi“ zu „alti“.
+ */
+export function phonetic(n) {
+  return n
+    .replace(/x/g, 'ks').replace(/chs/g, 'ks').replace(/er$/, 'a') // „Medpex“ ≈ „Med Pecks“, „Edeker“ ≈ „Edeka“
+    .replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/dt/g, 't').replace(/ie/g, 'i').replace(/y/g, 'i')
+    .replace(/ae/g, 'e').replace(/oe/g, 'o').replace(/ue/g, 'u').replace(/h(?![aeiou])/g, '')
+    .replace(/[dt]/g, 't').replace(/[bp]/g, 'p').replace(/[gkq]/g, 'k').replace(/[vfw]/g, 'f')
+    .replace(/[zcs]/g, 's').replace(/[mn]/g, 'n')
+    .replace(/(.)\1+/g, '$1');
+}
+
 function similarity(a, b) {
   if (!a || !b) return 0;
   if (a === b) return 1;
   return 1 - levenshtein(a, b) / Math.max(a.length, b.length);
+}
+
+/** Ähnlichkeit nach Schreibweise oder Klang – der bessere Wert zählt. */
+function soundsLike(a, b) {
+  const direct = similarity(a, b);
+  if (a.length < 3 || b.length < 3) return direct;
+  return Math.max(direct, similarity(phonetic(a), phonetic(b)));
+}
+
+/** Alle Händler mit ihrer besten Ähnlichkeit zu den Wörtern, beste zuerst. */
+function scoreMerchants(words, merchants) {
+  const windows = [];
+  for (let len = 1; len <= Math.min(4, words.length); len++) {
+    for (let i = 0; i + len <= words.length; i++) windows.push(normalizeName(words.slice(i, i + len).join('')));
+  }
+  return merchants.map((m) => {
+    let score = 0;
+    const names = [m.name, ...(m.aliases || [])].map(normalizeName).filter(Boolean);
+    for (const n of names) {
+      for (const w of windows) {
+        let sc = soundsLike(w, n);
+        // Teil eines längeren Namens gesagt („Hasport“ für „Café Gut Hasport“)
+        if (sc < 0.8 && w.length >= 5 && n.includes(w)) sc = 0.8;
+        if (sc > score) score = sc;
+      }
+    }
+    return { merchant: m, score };
+  }).sort((a, b) => b.score - a.score);
+}
+
+/** Vorschläge „Meintest du …?“ für einen unbekannten Namen. */
+export function suggestMerchants(name, merchants, max = 3, min = 0.45) {
+  if (!name) return [];
+  return scoreMerchants(name.split(/\s+/), merchants).filter((x) => x.score >= min).slice(0, max).map((x) => x.merchant);
 }
 
 /**
@@ -166,22 +214,7 @@ function similarity(a, b) {
  */
 export function matchMerchant(words, merchants, threshold = 0.74) {
   if (!words.length) return null;
-  const windows = [];
-  for (let len = 1; len <= Math.min(4, words.length); len++) {
-    for (let i = 0; i + len <= words.length; i++) windows.push(normalizeName(words.slice(i, i + len).join('')));
-  }
-  let best = null;
-  for (const m of merchants) {
-    const names = [m.name, ...(m.aliases || [])].map(normalizeName).filter(Boolean);
-    for (const n of names) {
-      for (const w of windows) {
-        let score = similarity(w, n);
-        // Teil eines längeren Namens gesagt („Hasport“ für „Café Gut Hasport“)
-        if (score < threshold && w.length >= 5 && n.includes(w)) score = Math.max(score, 0.8);
-        if (!best || score > best.score) best = { merchant: m, score };
-      }
-    }
-  }
+  const best = scoreMerchants(words, merchants)[0];
   return best && best.score >= threshold ? best : null;
 }
 

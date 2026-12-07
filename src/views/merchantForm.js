@@ -4,7 +4,7 @@ import { openSheet, confirmSheet } from '../ui/sheet.js';
 import { field } from '../ui/components.js';
 import { UI, potColor } from '../ui/icons.js';
 import { normalizeName } from '../logic/speech.js';
-import { newId, put } from '../db.js';
+import { batch, newId, put } from '../db.js';
 import { refresh, activePots, activeMerchants, potById, state } from '../store.js';
 
 /**
@@ -42,7 +42,8 @@ export function openMerchantForm(merchant = null, { preset = {}, onSaved } = {})
     const name = nameInput.value.trim().replace(/\s+/g, ' ');
     if (!name) return showError('Bitte gib einen Namen ein.');
     const clash = activeMerchants().find((m) => m.id !== merchant?.id && normalizeName(m.name) === normalizeName(name));
-    if (clash) return showError(`Es gibt schon den Händler „${clash.name}“.`);
+    if (clash && isNew) return showError(`Es gibt schon den Händler „${clash.name}“.`);
+    if (clash) return merge(clash);
     const aliases = aliasInput.value.split(/[,;\n]/).map((a) => a.trim()).filter(Boolean);
     const record = { ...(merchant || {}), id: merchant?.id || newId(), name, potId, aliases, deleted: false };
     await put('merchants', record);
@@ -50,6 +51,31 @@ export function openMerchantForm(merchant = null, { preset = {}, onSaved } = {})
     await refresh();
     toast(isNew ? `Händler „${name}“ angelegt` : 'Gespeichert');
     onSaved?.(record);
+  }
+
+  /** Umbenennen auf einen vorhandenen Namen: beide Händler zusammenführen. */
+  async function merge(target) {
+    const moved = state.data.expenses.filter((e) => e.merchantId === merchant.id);
+    const ok = await confirmSheet({
+      title: `Mit „${target.name}“ zusammenführen?`,
+      text: `Es gibt schon den Händler „${target.name}“. ${moved.length
+        ? `${moved.length === 1 ? 'Die eine Ausgabe' : `Die ${moved.length} Ausgaben`} von „${merchant.name}“ ${moved.length === 1 ? 'gehört' : 'gehören'} danach zu ${target.name}. `
+        : ''}„${merchant.name}“ wird zur Sprech-Variante von ${target.name}.`,
+      confirmLabel: 'Zusammenführen',
+    });
+    if (!ok) return;
+    const known = new Set([target.name, ...(target.aliases || [])].map(normalizeName));
+    const extra = [merchant.name, ...(merchant.aliases || []), ...aliasInput.value.split(/[,;\n]/)]
+      .map((a) => a.trim()).filter((a) => a && !known.has(normalizeName(a)) && known.add(normalizeName(a)));
+    await batch([
+      ...moved.map((e) => ({ store: 'expenses', put: { ...e, merchantId: target.id } })),
+      { store: 'merchants', put: { ...target, potId: target.potId || potId, aliases: [...(target.aliases || []), ...extra] } },
+      { store: 'merchants', put: { ...merchant, deleted: true } },
+    ]);
+    sheet.close();
+    await refresh();
+    toast(`Zusammengeführt mit ${target.name}`);
+    onSaved?.(target);
   }
 
   async function del() {

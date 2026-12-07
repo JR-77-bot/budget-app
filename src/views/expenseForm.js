@@ -6,7 +6,7 @@ import { UI, potColor } from '../ui/icons.js';
 import { centsToInput, formatCents, parseAmountInput } from '../logic/money.js';
 import { firstDayOf, lastDayOf, monthLabel, monthOfDate, todayISO } from '../logic/months.js';
 import { batch, newId, put, remove } from '../db.js';
-import { normalizeName } from '../logic/speech.js';
+import { normalizeName, suggestMerchants } from '../logic/speech.js';
 import { state, refresh, activePots, activeMerchants, potById, merchantById, isClosed } from '../store.js';
 
 /**
@@ -18,8 +18,13 @@ import { state, refresh, activePots, activeMerchants, potById, merchantById, isC
  */
 export function openExpenseForm(expense = null, preset = {}, opts = {}) {
   const { recognized = null } = opts;
-  let newMerchantName = opts.newMerchantName || null;
-  let saveNewMerchant = true;
+  // Gehörter, aber unbekannter Name (z. B. „Anti“). Wählt man dann einen bestehenden Händler,
+  // merkt sich die App das Wort als Sprech-Variante.
+  const heardName = opts.newMerchantName || null;
+  let newMerchantName = heardName;
+  const suggestions = heardName ? suggestMerchants(heardName, activeMerchants()) : [];
+  // Gibt es einen ähnlichen Händler, wird nicht automatisch ein neuer angelegt.
+  let saveNewMerchant = suggestions.length === 0;
   const isNew = !expense;
   const src = expense || preset;
   let credit = !!src.credit;
@@ -69,7 +74,14 @@ export function openExpenseForm(expense = null, preset = {}, opts = {}) {
           paint();
         }, colorOf(m)))]
       : newMerchantName
-        ? [chip(`Neu: ${newMerchantName}`, true, () => { merchantsOpen = true; paint(); }),
+        ? [...(suggestions.length ? [h('span', { class: 'chips-label' }, 'Meintest du'),
+          ...suggestions.map((m) => chip(m.name, false, () => {
+            merchantId = m.id;
+            newMerchantName = null;
+            if (usablePot(m.potId)) potId = m.potId;
+            paint();
+          }, colorOf(m))), h('span', { class: 'chips-label' }, 'oder')] : []),
+          chip(`Neu: ${newMerchantName}`, true, () => { merchantsOpen = true; paint(); }),
           h('button', { type: 'button', class: 'link-btn', onclick: () => { merchantsOpen = true; paint(); } }, 'ändern'),
           h('label', { class: 'check-row' },
             h('input', { type: 'checkbox', checked: saveNewMerchant, onchange: (e) => { saveNewMerchant = e.target.checked; paint(); } }),
@@ -121,7 +133,15 @@ export function openExpenseForm(expense = null, preset = {}, opts = {}) {
     };
     const ops = [{ store: 'expenses', put: record }];
     const m = merchantId ? merchantById(merchantId) : null;
-    if (m && !m.potId) ops.push({ store: 'merchants', put: { ...m, potId } });
+    // Falsch verstandenes Wort als Sprech-Variante lernen
+    let learned = null;
+    if (m && heardName) {
+      const known = [m.name, ...(m.aliases || [])].map(normalizeName);
+      if (!known.includes(normalizeName(heardName))) learned = heardName;
+    }
+    if (m && (!m.potId || learned)) {
+      ops.push({ store: 'merchants', put: { ...m, potId: m.potId || potId, aliases: learned ? [...(m.aliases || []), learned] : m.aliases || [] } });
+    }
     // Unbekannter Händler aus der Spracheingabe → neue Vorlage
     let created = null;
     if (!m && newMerchantName && saveNewMerchant) {
@@ -141,6 +161,7 @@ export function openExpenseForm(expense = null, preset = {}, opts = {}) {
     const pot = potById(potId);
     toast(created
       ? `Händler „${created.name}“ angelegt · ${formatCents(cents)}`
+      : learned ? `Gespeichert · „${learned}“ wird künftig als ${m.name} erkannt`
       : `${credit ? 'Gutschrift' : 'Ausgabe'} ${formatCents(cents)} · ${pot.name}${m && !m.potId ? ' (gemerkt)' : ''}`);
   }
 
