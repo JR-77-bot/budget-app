@@ -17,7 +17,7 @@ async function shareFile(name, content, type) {
   const file = new File([content], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: name });
+      await navigator.share({ files: [file] }); // nur die Datei: ein Titel erscheint in manchen Apps als zusätzlicher Text
       return true;
     } catch (err) {
       if (err?.name === 'AbortError') return false; // abgebrochen
