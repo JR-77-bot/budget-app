@@ -1,0 +1,32 @@
+{
+  "name": "budget-app",
+  "version": "0.1.0",
+  "description": "Private Budget-App (PWA) fürs iPhone – alle Daten bleiben auf dem Gerät.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JR-77-bot/budget-app.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/JR-77-bot/budget-app/issues"
+  },
+  "homepage": "https://github.com/JR-77-bot/budget-app#readme",
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "idb": "^8.0.4"
+  },
+  "private": true,
+  "type": "module"
+}
