@@ -327,6 +327,47 @@ input[type='date']::-webkit-calendar-picker-indicator { filter: invert(.7); }
 .merchant-name { font-weight: 600; line-height: 1.25; }
 .merchant-pot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-3); }
 
+/* Monatsabschluss und Archiv */
+.btn-small { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.closing-all { margin-bottom: 16px; }
+.closing-control { display: grid; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.payout-row { display: flex; gap: 10px; align-items: center; }
+.payout-row .input { flex: 1; }
+.carry-line { margin: 0; color: var(--text-2); font-size: 15px; }
+.carry-line .money { color: var(--text); font-weight: 600; }
+.summary-card { margin-top: 16px; display: grid; gap: 4px; }
+.summary-card .card-title { margin-bottom: 8px; }
+.summary-line, .ledger-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--text-2);
+}
+.summary-line:last-child, .ledger-row:last-child { border-bottom: 0; }
+.summary-line .money, .ledger-row .money { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 500; white-space: nowrap; }
+.summary-line.strong .money { font-family: var(--serif); font-style: italic; font-size: 28px; font-weight: 400; }
+.summary-line.strong, .ledger-row.strong { color: var(--text); font-weight: 600; }
+.ledger-table { display: grid; }
+.month-card, .archive-pot { cursor: pointer; }
+.month-card-head { display: flex; justify-content: space-between; align-items: center; }
+.month-card .card-title { margin: 0 0 14px; }
+.archive-pot .card-title { margin-bottom: 8px; }
+.backup-hint .btn { margin-left: auto; flex: none; }
+.tag { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; }
+
+.year-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 16px; }
+.year-label { font-family: var(--serif); font-size: 30px; min-width: 80px; text-align: center; }
+.table-card { padding: 8px 0; overflow: hidden; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.year-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.year-table th, .year-table td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.year-table thead th { color: var(--text-3); font-weight: 500; font-size: 13px; }
+.year-table thead th .chip-dot { display: inline-block; margin-right: 6px; vertical-align: middle; }
+.year-table th.sticky { position: sticky; left: 0; background: var(--card); text-align: left; color: var(--text-2); font-weight: 500; z-index: 1; }
+.year-table td { color: #e6e6e6; }
+.year-table .sum { color: var(--text); font-weight: 600; }
+.year-table tfoot th, .year-table tfoot td { border-bottom: 0; color: var(--text); font-weight: 700; }
+.year-table tr.clickable { cursor: pointer; }
+.table-hint { text-align: center; margin-top: 10px; }
+
 /* Spracheingabe */
 .mic-wrap { display: grid; justify-items: center; gap: 10px; padding: 8px 0 4px; }
 .mic-btn {

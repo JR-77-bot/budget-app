@@ -10,6 +10,8 @@ import { potsView } from './views/pots.js';
 import { merchantsView } from './views/merchants.js';
 import { potDetailView } from './views/potDetail.js';
 import { dock } from './views/dock.js';
+import { closingView } from './views/closing.js';
+import { archiveView, archiveMonthView, yearView } from './views/archive.js';
 import { registerServiceWorker } from './sw-register.js';
 
 const root = document.getElementById('app');
@@ -18,6 +20,9 @@ function viewFor(route) {
   switch (route.name) {
     case 'toepfe': return potsView();
     case 'haendler': return merchantsView();
+    case 'abschluss': return closingView(route.params[0]);
+    case 'archiv': return route.params[0] ? archiveMonthView(route.params[0], route.params[1]) : archiveView();
+    case 'jahr': return yearView(route.params[0]);
     case 'topf': return potDetailView(route.params[0], route.params[1]);
     default: return dashboardView();
   }

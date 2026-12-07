@@ -1,5 +1,5 @@
 // Startseite: Restbudget des Monats und eine Karte pro Topf.
-import { h, svg, toast } from '../ui/dom.js';
+import { h, svg } from '../ui/dom.js';
 import { pill, headline, money, potIconBadge, cardTitle, progressBar, stat } from '../ui/components.js';
 import { UI, potColor } from '../ui/icons.js';
 import { formatCents } from '../logic/money.js';
@@ -24,7 +24,7 @@ export function dashboardView() {
 
   // Hinweis, wenn ein früherer Monat noch nicht abgeschlossen ist
   const pending = state.closable && state.closable < month
-    ? h('button', { class: 'card card-notice', onclick: () => toast('Der Monatsabschluss kommt in Etappe 4.') },
+    ? h('button', { class: 'card card-notice', onclick: () => go('abschluss') },
       svg(UI.lock, 'notice-icon'),
       h('div', null,
         h('div', { class: 'notice-title' }, `${monthName(state.closable)} ist noch offen`),
@@ -41,7 +41,7 @@ export function dashboardView() {
   const footer = h('div', { class: 'dash-footer' },
     h('button', { class: 'btn btn-ghost btn-block', onclick: () => openPotForm() }, svg(UI.plus), 'Neuer Topf'),
     state.closable === month
-      ? h('button', { class: 'btn btn-ghost btn-block', onclick: () => toast('Der Monatsabschluss kommt in Etappe 4.') }, svg(UI.lock), `${monthName(month)} abschließen`)
+      ? h('button', { class: 'btn btn-ghost btn-block', onclick: () => go('abschluss') }, svg(UI.lock), `${monthName(month)} abschließen`)
       : null);
 
   return h('main', { class: 'view view-dashboard' }, hero, pending, h('section', { class: 'cards' }, cards), footer);
