@@ -50,6 +50,11 @@ export function activePots() {
   return state.data.pots.filter((p) => !p.deletedMonth);
 }
 
+/** Händler, die nicht gelöscht sind. */
+export function activeMerchants() {
+  return state.data.merchants.filter((m) => !m.deleted);
+}
+
 /** Töpfe mit ihren Zahlen für einen Monat. */
 export function potsForMonth(month) {
   const m = state.ledger[month];

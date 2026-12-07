@@ -1,12 +1,22 @@
 // Töpfe verwalten: anlegen, bearbeiten, sortieren, löschen.
 import { h, svg } from '../ui/dom.js';
-import { pill, headline, potIconBadge, cardTitle, topBar, emptyState } from '../ui/components.js';
+import { headline, potIconBadge, cardTitle, topBar, emptyState } from '../ui/components.js';
 import { UI } from '../ui/icons.js';
 import { formatCents } from '../logic/money.js';
 import { refillFor } from '../logic/ledger.js';
 import { state, activePots } from '../store.js';
 import { openPotForm, movePot } from './potForm.js';
-import { back } from '../router.js';
+import { back, switchTo } from '../router.js';
+
+/** Umschalter oben auf den Verwaltungsseiten. */
+export function manageTabs(active) {
+  const tabs = [['toepfe', 'Töpfe'], ['haendler', 'Händler']];
+  return h('div', { class: 'segmented manage-tabs', role: 'tablist' },
+    tabs.map(([key, label]) => h('button', {
+      class: `seg${key === active ? ' selected' : ''}`, role: 'tab', 'aria-selected': String(key === active),
+      onclick: () => key !== active && switchTo(key),
+    }, label)));
+}
 
 export function potsView() {
   const pots = activePots();
@@ -14,8 +24,8 @@ export function potsView() {
 
   return h('main', { class: 'view' },
     topBar({ back }),
+    manageTabs('toepfe'),
     h('section', { class: 'hero hero-small' },
-      pill('Töpfe'),
       headline('Deine ', 'Budgettöpfe', '', { tag: 'h1' }),
       h('p', { class: 'hero-sub' }, `Zusammen ${formatCents(total)} Auffüllung pro Monat`)),
     h('section', { class: 'list' },

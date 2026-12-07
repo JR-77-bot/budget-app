@@ -7,7 +7,7 @@ import { centsToInput, formatCents, parseAmountInput } from '../logic/money.js';
 import { refillFor } from '../logic/ledger.js';
 import { monthLabel, monthOfDate } from '../logic/months.js';
 import { batch, newId } from '../db.js';
-import { state, refresh, activePots } from '../store.js';
+import { state, refresh, activePots, activeMerchants } from '../store.js';
 
 export function openPotForm(pot = null) {
   const isNew = !pot;
@@ -99,7 +99,7 @@ async function deletePot(pot, sheet) {
   const from = state.firstOpen; // erster noch offener Monat
   const openExpenses = state.data.expenses.filter((e) => e.potId === pot.id && monthOfDate(e.date) >= from);
   const sum = openExpenses.reduce((s, e) => s + (e.credit ? -e.amountCents : e.amountCents), 0);
-  const merchants = state.data.merchants.filter((m) => m.potId === pot.id);
+  const merchants = activeMerchants().filter((m) => m.potId === pot.id);
 
   const parts = ['Ausgaben aus abgeschlossenen Monaten bleiben im Archiv erhalten.'];
   if (openExpenses.length) parts.push(`${openExpenses.length} Ausgabe${openExpenses.length === 1 ? '' : 'n'} aus dem offenen Monat (${formatCents(sum)}) ${openExpenses.length === 1 ? 'wird' : 'werden'} mit gelöscht.`);

@@ -7,6 +7,7 @@ import { onRoute, currentRoute } from './router.js';
 import { h } from './ui/dom.js';
 import { dashboardView } from './views/dashboard.js';
 import { potsView } from './views/pots.js';
+import { merchantsView } from './views/merchants.js';
 import { potDetailView } from './views/potDetail.js';
 import { dock } from './views/dock.js';
 import { registerServiceWorker } from './sw-register.js';
@@ -16,6 +17,7 @@ const root = document.getElementById('app');
 function viewFor(route) {
   switch (route.name) {
     case 'toepfe': return potsView();
+    case 'haendler': return merchantsView();
     case 'topf': return potDetailView(route.params[0], route.params[1]);
     default: return dashboardView();
   }

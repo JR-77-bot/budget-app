@@ -16,6 +16,11 @@ export function go(path) {
   location.hash = `#/${path}`;
 }
 
+/** Wechseln ohne neuen Eintrag in der Zurück-Historie (z. B. Reiter). */
+export function switchTo(path) {
+  location.replace(`#/${path}`);
+}
+
 /** Zurück: in der App-Historie, sonst zur Startseite. */
 export function back() {
   if (navigatedInApp && history.length > 1) history.back();

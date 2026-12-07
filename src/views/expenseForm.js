@@ -6,14 +6,20 @@ import { UI, potColor } from '../ui/icons.js';
 import { centsToInput, formatCents, parseAmountInput } from '../logic/money.js';
 import { firstDayOf, lastDayOf, monthLabel, monthOfDate, todayISO } from '../logic/months.js';
 import { batch, newId, put, remove } from '../db.js';
-import { state, refresh, activePots, potById, merchantById, isClosed } from '../store.js';
+import { normalizeName } from '../logic/speech.js';
+import { state, refresh, activePots, activeMerchants, potById, merchantById, isClosed } from '../store.js';
 
 /**
  * Öffnet das Formular.
  * expense: bestehende Ausgabe (bearbeiten) oder null (neu)
  * preset: { merchantId, potId, amountCents, credit, note, date } für neue Ausgaben
+ * opts.recognized: erkannter Sprachtext (zeigt die Bestätigungskarte)
+ * opts.newMerchantName: unbekannter Händler aus der Spracheingabe
  */
-export function openExpenseForm(expense = null, preset = {}) {
+export function openExpenseForm(expense = null, preset = {}, opts = {}) {
+  const { recognized = null } = opts;
+  let newMerchantName = opts.newMerchantName || null;
+  let saveNewMerchant = true;
   const isNew = !expense;
   const src = expense || preset;
   let credit = !!src.credit;
@@ -54,15 +60,22 @@ export function openExpenseForm(expense = null, preset = {}) {
     const sel = merchantId ? merchantById(merchantId) : null;
     const colorOf = (m) => (m?.potId ? potColor(potById(m.potId)) : null);
     merchantRow.replaceChildren(...(merchantsOpen
-      ? [chip('Kein Händler', merchantId === null, () => { merchantId = null; merchantsOpen = false; paint(); }),
-        ...state.data.merchants.map((m) => chip(m.name, m.id === merchantId, () => {
+      ? [chip('Kein Händler', merchantId === null && !newMerchantName, () => { merchantId = null; newMerchantName = null; merchantsOpen = false; paint(); }),
+        ...activeMerchants().map((m) => chip(m.name, m.id === merchantId, () => {
           merchantId = m.id;
+          newMerchantName = null;
           if (usablePot(m.potId)) potId = m.potId;
           merchantsOpen = false;
           paint();
         }, colorOf(m)))]
-      : [chip(sel ? sel.name : 'Kein Händler', true, () => { merchantsOpen = true; paint(); }, colorOf(sel)),
-        h('button', { type: 'button', class: 'link-btn', onclick: () => { merchantsOpen = true; paint(); } }, sel ? 'ändern' : 'auswählen')]));
+      : newMerchantName
+        ? [chip(`Neu: ${newMerchantName}`, true, () => { merchantsOpen = true; paint(); }),
+          h('button', { type: 'button', class: 'link-btn', onclick: () => { merchantsOpen = true; paint(); } }, 'ändern'),
+          h('label', { class: 'check-row' },
+            h('input', { type: 'checkbox', checked: saveNewMerchant, onchange: (e) => { saveNewMerchant = e.target.checked; paint(); } }),
+            h('span', null, `„${newMerchantName}“ als Händler-Vorlage speichern (mit dem gewählten Topf)`))]
+        : [chip(sel ? sel.name : 'Kein Händler', true, () => { merchantsOpen = true; paint(); }, colorOf(sel)),
+          h('button', { type: 'button', class: 'link-btn', onclick: () => { merchantsOpen = true; paint(); } }, sel ? 'ändern' : 'auswählen')]));
 
     const pots = activePots();
     const current = potId ? potById(potId) : null;
@@ -70,7 +83,8 @@ export function openExpenseForm(expense = null, preset = {}) {
     potRow.replaceChildren(...pots.map((p) => chip(p.name, p.id === potId, () => { potId = p.id; paint(); }, potColor(p))));
 
     const m = merchantId ? merchantById(merchantId) : null;
-    potHint.textContent = m && !m.potId ? `${m.name} hat noch keinen Topf. Deine Wahl wird gemerkt.` : '';
+    potHint.textContent = m && !m.potId ? `${m.name} hat noch keinen Topf. Deine Wahl wird gemerkt.`
+      : !m && newMerchantName && saveNewMerchant ? `Wird der Standard-Topf für ${newMerchantName}.` : '';
     potHint.hidden = !potHint.textContent;
   }
   paint();
@@ -108,11 +122,26 @@ export function openExpenseForm(expense = null, preset = {}) {
     const ops = [{ store: 'expenses', put: record }];
     const m = merchantId ? merchantById(merchantId) : null;
     if (m && !m.potId) ops.push({ store: 'merchants', put: { ...m, potId } });
+    // Unbekannter Händler aus der Spracheingabe → neue Vorlage
+    let created = null;
+    if (!m && newMerchantName && saveNewMerchant) {
+      const existing = activeMerchants().find((x) => normalizeName(x.name) === normalizeName(newMerchantName));
+      if (existing) record.merchantId = existing.id;
+      else {
+        created = { id: newId(), name: newMerchantName, potId, aliases: [], deleted: false };
+        record.merchantId = created.id;
+        ops.push({ store: 'merchants', put: created });
+      }
+    } else if (!m && newMerchantName && !record.note) {
+      record.note = newMerchantName; // Name wenigstens als Notiz behalten
+    }
     await batch(ops);
     sheet.close();
     await refresh();
     const pot = potById(potId);
-    toast(`${credit ? 'Gutschrift' : 'Ausgabe'} ${formatCents(cents)} · ${pot.name}${m && !m.potId ? ' (gemerkt)' : ''}`);
+    toast(created
+      ? `Händler „${created.name}“ angelegt · ${formatCents(cents)}`
+      : `${credit ? 'Gutschrift' : 'Ausgabe'} ${formatCents(cents)} · ${pot.name}${m && !m.potId ? ' (gemerkt)' : ''}`);
   }
 
   async function del() {
@@ -134,9 +163,10 @@ export function openExpenseForm(expense = null, preset = {}) {
   }
 
   const sheet = openSheet({
-    badge: isNew ? 'Neue Ausgabe' : 'Ausgabe bearbeiten',
-    title: isNew ? 'Ausgabe erfassen' : (merchantById(merchantId)?.name || 'Ausgabe'),
+    badge: recognized ? 'Erkannt' : isNew ? 'Neue Ausgabe' : 'Ausgabe bearbeiten',
+    title: recognized ? 'Stimmt das so?' : isNew ? 'Ausgabe erfassen' : (merchantById(merchantId)?.name || 'Ausgabe'),
     body: h('form', { class: 'form', onsubmit: (e) => { e.preventDefault(); save(); } },
+      recognized ? h('div', { class: 'recognized' }, svg(UI.mic, 'recognized-icon'), h('span', null, `„${recognized}“`)) : null,
       h('div', { class: 'amount-row' }, amountInput, h('span', { class: 'amount-euro' }, '€')),
       kindRow,
       field('Topf', potRow, potHint),
@@ -153,7 +183,7 @@ export function openExpenseForm(expense = null, preset = {}) {
   });
 
   // Direkt im Tipp öffnen, damit iOS die Tastatur zeigt
-  if (isNew && !src.amountCents) amountInput.focus();
+  if (isNew && !src.amountCents && !recognized) amountInput.focus();
   return sheet;
 }
 
