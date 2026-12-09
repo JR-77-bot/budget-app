@@ -51,3 +51,53 @@ export function toast(text, action) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), action ? 8000 : 2600);
 }
+
+/**
+ * Auswahl-Tipp, der auch auf dem iPhone sicher ankommt: reagiert auf „click“ und zusätzlich
+ * auf das Loslassen des Fingers (wenn er sich kaum bewegt hat). Pro Berührung läuft die Aktion nur einmal.
+ */
+let swallowClickUntil = 0;
+// Nach einem schon behandelten Tipp den nachfolgenden „click“ derselben Berührung schlucken,
+// sonst träfe er womöglich einen Knopf, der gerade neu an derselben Stelle erschienen ist.
+document.addEventListener('click', (e) => {
+  if (Date.now() < swallowClickUntil) { swallowClickUntil = 0; e.stopPropagation(); e.preventDefault(); }
+}, true);
+
+export function onTap(el, fn) {
+  let start = null;
+  el.addEventListener('pointerdown', (e) => { start = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointerup', (e) => {
+    if (start && Math.abs(e.clientX - start.x) < 10 && Math.abs(e.clientY - start.y) < 10) {
+      swallowClickUntil = Date.now() + 700;
+      fn(e);
+    }
+    start = null;
+  });
+  el.addEventListener('pointercancel', () => { start = null; });
+  el.addEventListener('click', fn);
+  return el;
+}
+
+/**
+ * Knopfgruppe zum Auswählen (Farbe, Symbol, Topf …). Die Knöpfe werden einmal gebaut und
+ * bleiben stehen; beim Wählen wechselt nur die Markierung.
+ * items: [{ key, el }], selected(): aktueller key, choose(key): Auswahl setzen
+ */
+export function choiceGroup(container, items, { selected, choose, onUpdate }) {
+  const update = () => {
+    const cur = selected();
+    for (const { key, el } of items) {
+      const on = key === cur;
+      el.classList.toggle('selected', on);
+      el.setAttribute('aria-pressed', String(on));
+    }
+    onUpdate?.(cur);
+  };
+  for (const { key, el } of items) {
+    el.type = 'button';
+    onTap(el, () => { if (selected() !== key) { choose(key); update(); } });
+  }
+  container.replaceChildren(...items.map((i) => i.el));
+  update();
+  return update;
+}

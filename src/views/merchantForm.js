@@ -1,5 +1,5 @@
 // Formular: Händler-Vorlage anlegen / bearbeiten / löschen.
-import { h, svg, toast } from '../ui/dom.js';
+import { h, svg, toast, choiceGroup } from '../ui/dom.js';
 import { openSheet, confirmSheet } from '../ui/sheet.js';
 import { field } from '../ui/components.js';
 import { UI, potColor } from '../ui/icons.js';
@@ -25,18 +25,15 @@ export function openMerchantForm(merchant = null, { preset = {}, onSaved } = {})
   const potRow = h('div', { class: 'chips' });
   const error = h('p', { class: 'form-error', hidden: true });
 
-  function paint() {
-    const chip = (label, selected, onclick, color) => {
-      const el = h('button', { type: 'button', class: `chip${selected ? ' selected' : ''}`, 'aria-pressed': String(selected), onclick },
-        color ? h('span', { class: 'chip-dot' }) : null, label);
-      if (color) el.style.setProperty('--c', color);
-      return el;
-    };
-    potRow.replaceChildren(
-      chip('Noch keiner', potId === null, () => { potId = null; paint(); }),
-      ...activePots().map((p) => chip(p.name, p.id === potId, () => { potId = p.id; paint(); }, potColor(p))));
-  }
-  paint();
+  const potChip = (key, label, color) => {
+    const el = h('button', { class: 'chip' }, color ? h('span', { class: 'chip-dot' }) : null, label);
+    if (color) el.style.setProperty('--c', color);
+    return { key, el };
+  };
+  choiceGroup(potRow, [potChip(null, 'Noch keiner'), ...activePots().map((p) => potChip(p.id, p.name, potColor(p)))], {
+    selected: () => potId,
+    choose: (key) => { potId = key; },
+  });
 
   async function save() {
     const name = nameInput.value.trim().replace(/\s+/g, ' ');

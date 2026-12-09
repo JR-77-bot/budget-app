@@ -1,5 +1,5 @@
 // Formular: Ausgabe erfassen, bearbeiten, löschen.
-import { h, svg, toast } from '../ui/dom.js';
+import { h, svg, toast, onTap } from '../ui/dom.js';
 import { openSheet, confirmSheet } from '../ui/sheet.js';
 import { field } from '../ui/components.js';
 import { UI, potColor } from '../ui/icons.js';
@@ -82,12 +82,12 @@ export function openExpenseForm(expense = null, preset = {}, opts = {}) {
             paint();
           }, colorOf(m))), h('span', { class: 'chips-label' }, 'oder')] : []),
           chip(`Neu: ${newMerchantName}`, true, () => { merchantsOpen = true; paint(); }),
-          h('button', { type: 'button', class: 'link-btn', onclick: () => { merchantsOpen = true; paint(); } }, 'ändern'),
+          onTap(h('button', { type: 'button', class: 'link-btn' }, 'ändern'), () => { merchantsOpen = true; paint(); }),
           h('label', { class: 'check-row' },
             h('input', { type: 'checkbox', checked: saveNewMerchant, onchange: (e) => { saveNewMerchant = e.target.checked; paint(); } }),
             h('span', null, `„${newMerchantName}“ als Händler-Vorlage speichern (mit dem gewählten Topf)`))]
         : [chip(sel ? sel.name : 'Kein Händler', true, () => { merchantsOpen = true; paint(); }, colorOf(sel)),
-          h('button', { type: 'button', class: 'link-btn', onclick: () => { merchantsOpen = true; paint(); } }, sel ? 'ändern' : 'auswählen')]));
+          onTap(h('button', { type: 'button', class: 'link-btn' }, sel ? 'ändern' : 'auswählen'), () => { merchantsOpen = true; paint(); })]));
 
     const pots = activePots();
     const current = potId ? potById(potId) : null;
@@ -209,8 +209,8 @@ export function openExpenseForm(expense = null, preset = {}, opts = {}) {
 }
 
 function chip(label, selected, onclick, color) {
-  const el = h('button', { type: 'button', class: `chip${selected ? ' selected' : ''}`, 'aria-pressed': String(selected), onclick },
-    color ? h('span', { class: 'chip-dot' }) : null, label);
+  const el = onTap(h('button', { type: 'button', class: `chip${selected ? ' selected' : ''}`, 'aria-pressed': String(selected) },
+    color ? h('span', { class: 'chip-dot' }) : null, label), onclick);
   if (color) el.style.setProperty('--c', color);
   return el;
 }

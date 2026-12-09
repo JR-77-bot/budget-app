@@ -1,5 +1,5 @@
 // Formular: Topf anlegen / bearbeiten / löschen.
-import { h, svg, toast } from '../ui/dom.js';
+import { h, svg, toast, choiceGroup } from '../ui/dom.js';
 import { openSheet, confirmSheet } from '../ui/sheet.js';
 import { field } from '../ui/components.js';
 import { COLORS, COLOR_NAMES, POT_ICONS, POT_ICON_NAMES, UI } from '../ui/icons.js';
@@ -27,23 +27,20 @@ export function openPotForm(pot = null) {
   const colorRow = h('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Farbe' });
   const iconGrid = h('div', { class: 'icon-grid', role: 'radiogroup', 'aria-label': 'Symbol' });
 
-  function paint() {
-    colorRow.replaceChildren(...Object.entries(COLORS).map(([key, hex]) =>
-      h('button', {
-        type: 'button', class: `swatch${key === color ? ' selected' : ''}`, style: { '--c': hex },
-        role: 'radio', 'aria-checked': String(key === color), 'aria-label': COLOR_NAMES[key],
-        onclick: () => { color = key; paint(); },
-      })));
-    iconGrid.replaceChildren(...POT_ICON_NAMES.map((key) => {
-      const b = h('button', {
-        type: 'button', class: `icon-choice${key === icon ? ' selected' : ''}`, role: 'radio', 'aria-checked': String(key === icon),
-        'aria-label': key, onclick: () => { icon = key; paint(); },
-      }, svg(POT_ICONS[key]));
-      b.style.color = key === icon ? COLORS[color] : '';
-      return b;
-    }));
-  }
-  paint();
+  const colorButtons = Object.entries(COLORS).map(([key, hex]) =>
+    ({ key, el: h('button', { class: 'swatch', style: { '--c': hex }, 'aria-label': COLOR_NAMES[key] }) }));
+  const iconButtons = POT_ICON_NAMES.map((key) =>
+    ({ key, el: h('button', { class: 'icon-choice', 'aria-label': key }, svg(POT_ICONS[key])) }));
+  const paintIcons = choiceGroup(iconGrid, iconButtons, {
+    selected: () => icon,
+    choose: (key) => { icon = key; },
+    onUpdate: (cur) => iconButtons.forEach(({ key, el }) => { el.style.color = key === cur ? COLORS[color] : ''; }),
+  });
+  choiceGroup(colorRow, colorButtons, {
+    selected: () => color,
+    choose: (key) => { color = key; },
+    onUpdate: () => paintIcons?.(),
+  });
 
   async function save() {
     const name = nameInput.value.trim();
