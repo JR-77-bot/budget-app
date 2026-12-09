@@ -1,6 +1,25 @@
 // Meldet den Service Worker an (Offline-Betrieb) und zeigt „Neue Version verfügbar“.
 import { toast } from './ui/dom.js';
 
+/**
+ * Sucht sofort nach einer neuen Version. Ist eine da, wird sie geladen und die App neu gestartet.
+ * Gibt 'latest', 'updating' oder 'unavailable' zurück.
+ */
+export async function checkForUpdate() {
+  if (!('serviceWorker' in navigator)) return 'unavailable';
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) return 'unavailable';
+  await reg.update();
+  const worker = reg.installing || reg.waiting;
+  if (!worker) return 'latest';
+  const reload = () => location.reload();
+  navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+  worker.postMessage('skipWaiting'); // für ältere Versionen, die auf den Tipp warten
+  worker.addEventListener('statechange', () => { if (worker.state === 'activated') reload(); });
+  setTimeout(reload, 15000); // Sicherheitsnetz
+  return 'updating';
+}
+
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
 

@@ -281,7 +281,8 @@ button:disabled { opacity: .35; cursor: default; }
   aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--line);
   display: flex; align-items: center; justify-content: center; color: var(--text-3);
 }
-.icon-choice svg { width: 24px; height: 24px; }
+.icon-choice { min-height: 48px; width: 100%; position: relative; }
+.icon-choice .icon, .icon-choice svg { width: 24px; height: 24px; pointer-events: none; }
 .icon-choice.selected { border-color: currentColor; background: #111; }
 
 /* Betrag, Auswahl-Kapseln, Umschalter */

@@ -26,8 +26,14 @@ function serviceWorker() {
   };
 }
 
+// Versionsangabe für die App (Bauzeitpunkt, deutsche Zeit)
+const appVersion = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+}).format(new Date()).replace(',', '');
+
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [serviceWorker()],
   build: { assetsInlineLimit: 0, target: 'safari15' },
   test: { environment: 'node' },

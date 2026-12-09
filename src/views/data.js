@@ -9,6 +9,19 @@ import { isPersisted, replaceAll, setMeta } from '../db.js';
 import { state, refresh } from '../store.js';
 import { back } from '../router.js';
 import { manageTabs } from './pots.js';
+import { checkForUpdate } from '../sw-register.js';
+
+async function searchUpdate(btn) {
+  btn.disabled = true;
+  btn.textContent = 'Suche …';
+  let result = 'unavailable';
+  try { result = await checkForUpdate(); } catch { /* offline */ }
+  if (result === 'updating') { btn.textContent = 'Neue Version wird geladen …'; return; }
+  btn.disabled = false;
+  btn.textContent = 'Nach Update suchen';
+  toast(result === 'latest' ? 'Du hast schon die neueste Version.'
+    : navigator.onLine ? 'Suche nicht möglich. Bitte später nochmal versuchen.' : 'Kein Internet. Bitte später nochmal versuchen.');
+}
 
 const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
@@ -100,6 +113,10 @@ export function dataView() {
     h('section', { class: 'card info-card' },
       h('h3', { class: 'card-title' }, 'Speicher'),
       h('p', { class: 'muted small' }, persistEl),
-      h('p', { class: 'muted small' }, `${state.data.expenses.length} Ausgaben · ${state.data.closings.length} abgeschlossene Monate · seit ${formatDate(`${state.startMonth}-01`).slice(3)}`)));
+      h('p', { class: 'muted small' }, `${state.data.expenses.length} Ausgaben · ${state.data.closings.length} abgeschlossene Monate · seit ${formatDate(`${state.startMonth}-01`).slice(3)}`)),
+    h('section', { class: 'card info-card' },
+      h('h3', { class: 'card-title' }, 'App-Version'),
+      h('p', { class: 'muted small' }, `Version vom ${__APP_VERSION__} Uhr`),
+      h('button', { class: 'btn btn-ghost btn-block', onclick: (e) => searchUpdate(e.currentTarget) }, 'Nach Update suchen')));
 }
 
